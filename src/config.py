@@ -39,10 +39,15 @@ class Config:
         logger.debug("Raw config keys: %s", list(raw.keys()))
 
         groups = []
-        for i, g in enumerate(raw.get("groups", [])):
+        for i, pair in enumerate(raw.get("groups", [])):
+            if len(pair) != 2:
+                raise ValueError(f"group[{i}]: expected [tg, max] pair, got {pair!r}")
+            tg_entry, max_entry = pair
+            if tg_entry["platform"] != "tg" or max_entry["platform"] != "max":
+                raise ValueError(f"group[{i}]: expected tg/max pair, got {pair!r}")
             mapping = GroupMapping(
-                tg_chat_id=g["tg_chat_id"],
-                max_chat_id=g["max_chat_id"],
+                tg_chat_id=tg_entry["id"],
+                max_chat_id=max_entry["id"],
             )
             groups.append(mapping)
             logger.debug(

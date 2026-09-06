@@ -6,9 +6,15 @@
     "proxy": "socks5://example.com:1080"
   },
   "groups": [
-    {
-      "tg_chat_id": -1004345296146,
-      "max_chat_id": -74360821258832
-    }
+    [
+      {
+        "platform": "tg",
+        "id": -1004345296146
+      },
+      {
+        "platform": "max",
+        "id": -74360821258832
+      }
+    ]
   ]
 }
