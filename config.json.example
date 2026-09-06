@@ -2,6 +2,9 @@
   "tg_token": "YOUR TG BOT TOKEN",
   "max_token": "RUN init_max_account script to setup YOUR MAX USERBOT TOKEN",
   "temp_dir": "/tmp/max-tg-bot",
+  "telegramClient": {
+    "proxy": "socks5://example.com:1080"
+  },
   "groups": [
     {
       "tg_chat_id": -1004345296146,

@@ -40,7 +40,11 @@ async def main() -> None:
     logger.info("Temp directory: %s", temp_dir)
 
     try:
-        tg_client = TelegramClient(token=config.tg_token, temp_dir=temp_dir)
+        tg_client = TelegramClient(
+            token=config.tg_token,
+            temp_dir=temp_dir,
+            proxy=config.telegram_client.proxy,
+        )
         max_client = MaxClient(token=config.max_token, temp_dir=temp_dir)
     except Exception:
         logger.critical("Failed to create clients:\n%s", traceback.format_exc())

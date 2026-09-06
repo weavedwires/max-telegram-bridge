@@ -5,6 +5,7 @@ import traceback
 from pathlib import Path
 
 from aiogram import Bot, Dispatcher
+from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.types import (
     Message as TgMessage,
     BufferedInputFile,
@@ -25,11 +26,17 @@ logger = logging.getLogger(__name__)
 
 
 class TelegramClient(UnifiedClient):
-    def __init__(self, token: str, temp_dir: Path) -> None:
+    def __init__(self, token: str, temp_dir: Path, proxy: str | None = None) -> None:
         super().__init__()
         logger.debug("Initializing TelegramClient...")
         logger.debug("  token: %s...%s", token[:6], token[-4:])
-        self.bot = Bot(token=token)
+        if not proxy:
+            logger.debug("  proxy: none (direct connection)")
+            self.bot = Bot(token=token)
+        else:
+            logger.debug("  proxy: %s", proxy)
+            session = AiohttpSession(proxy=proxy)
+            self.bot = Bot(token=token, session=session)
         self.dp = Dispatcher()
         self.temp_dir = temp_dir
         self.temp_dir.mkdir(parents=True, exist_ok=True)

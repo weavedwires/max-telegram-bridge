@@ -15,11 +15,17 @@ class GroupMapping:
 
 
 @dataclass(frozen=True)
+class TelegramClientConfig:
+    proxy: str | None = None
+
+
+@dataclass(frozen=True)
 class Config:
     tg_token: str
     max_token: str
     temp_dir: str
     groups: list[GroupMapping] = field(default_factory=list)
+    telegram_client: TelegramClientConfig = field(default_factory=TelegramClientConfig)
 
     @classmethod
     def load(cls, path: str | Path) -> Config:
@@ -46,13 +52,21 @@ class Config:
                 mapping.max_chat_id,
             )
 
+        tg_raw = raw.get("telegramClient") or {}
+        tg_proxy = tg_raw.get("proxy") or None
+        telegram_client = TelegramClientConfig(proxy=tg_proxy)
+
         config = cls(
             tg_token=raw["tg_token"],
             max_token=raw["max_token"],
             temp_dir=raw.get("temp_dir", "/tmp/max-tg-bot"),
             groups=groups,
+            telegram_client=telegram_client,
         )
         logger.info(
-            "Config loaded: temp_dir=%s, %d group(s)", config.temp_dir, len(groups)
+            "Config loaded: temp_dir=%s, %d group(s), tg_proxy=%s",
+            config.temp_dir,
+            len(groups),
+            tg_proxy,
         )
         return config
