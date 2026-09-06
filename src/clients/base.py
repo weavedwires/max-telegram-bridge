@@ -5,7 +5,6 @@ from collections.abc import Awaitable, Callable
 
 from models import UnifiedMessage
 
-
 class UnifiedClient(ABC):
     def __init__(self) -> None:
         self._on_message: Callable[[UnifiedMessage], Awaitable[None]] | None = None

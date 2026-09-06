@@ -1,10 +1,13 @@
 [project]
 name = "max-tg-bridge"
 version = "0.1.0"
-description = "Add your description here"
+description = "Group bridge between two messengers: max and tg"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "aiogram>=3.31.0",
+    "aiogram>=3.0.0",
     "pyromax>=0.8",
 ]
+
+[project.scripts]
+max-tg-bridge = "main:command"

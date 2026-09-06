@@ -1,0 +1,58 @@
+from __future__ import annotations
+
+import json
+import logging
+from dataclasses import dataclass, field
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class GroupMapping:
+    tg_chat_id: int
+    max_chat_id: int
+
+
+@dataclass(frozen=True)
+class Config:
+    tg_token: str
+    max_token: str
+    temp_dir: str
+    groups: list[GroupMapping] = field(default_factory=list)
+
+    @classmethod
+    def load(cls, path: str | Path) -> Config:
+        path = Path(path)
+        logger.info("Loading config from %s", path.resolve())
+
+        if not path.exists():
+            raise FileNotFoundError(f"Config file not found: {path.resolve()}")
+
+        raw = json.loads(path.read_text())
+        logger.debug("Raw config keys: %s", list(raw.keys()))
+
+        groups = []
+        for i, g in enumerate(raw.get("groups", [])):
+            mapping = GroupMapping(
+                tg_chat_id=g["tg_chat_id"],
+                max_chat_id=g["max_chat_id"],
+            )
+            groups.append(mapping)
+            logger.debug(
+                "  group[%d]: tg=%s <-> max=%s",
+                i,
+                mapping.tg_chat_id,
+                mapping.max_chat_id,
+            )
+
+        config = cls(
+            tg_token=raw["tg_token"],
+            max_token=raw["max_token"],
+            temp_dir=raw.get("temp_dir", "/tmp/max-tg-bot"),
+            groups=groups,
+        )
+        logger.info(
+            "Config loaded: temp_dir=%s, %d group(s)", config.temp_dir, len(groups)
+        )
+        return config
