@@ -66,9 +66,8 @@ class Bridge:
                 dest,
                 traceback.format_exc(),
             )
-            return
-
-        self._cleanup(msg)
+        finally:
+            self._cleanup(msg)
 
     async def _handle_max_message(self, msg: UnifiedMessage) -> None:
         dest = self._max_to_tg.get(msg.source_chat_id)
@@ -96,9 +95,8 @@ class Bridge:
                 dest,
                 traceback.format_exc(),
             )
-            return
-
-        self._cleanup(msg)
+        finally:
+            self._cleanup(msg)
 
     def _cleanup(self, msg: UnifiedMessage) -> None:
         logger.debug("BRIDGE: cleaning up temp files for msg from %s", msg.platform)

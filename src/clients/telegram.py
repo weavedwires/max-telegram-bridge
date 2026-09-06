@@ -70,7 +70,9 @@ class TelegramClient(UnifiedClient):
                     message.message_id,
                     traceback.format_exc(),
                 )
-                raise
+                logger.warning(
+                    "TG: dropping msg_id=%s (polling continues)", message.message_id
+                )
 
         logger.info("Telegram client initialized")
 
@@ -116,40 +118,37 @@ class TelegramClient(UnifiedClient):
         document: UnifiedDocument | None = None
 
         if msg.photo:
-            logger.debug("TG: msg has %d photo(s)", len(msg.photo))
-            for i, photo in enumerate(msg.photo):
-                path = self.temp_dir / f"{msg.message_id}_photo_{i}.jpg"
+            largest = max(
+                msg.photo, key=lambda p: p.file_size or 0
+            )
+            path = self.temp_dir / f"tg_{msg.message_id}_photo.jpg"
+            logger.debug(
+                "TG: msg has %d photo size(s), using largest file_id=%s size=%s -> %s",
+                len(msg.photo),
+                largest.file_id[:20],
+                largest.file_size,
+                path,
+            )
+            try:
+                buf = await self.bot.download(largest)
+                data = buf.read()
+                path.write_bytes(data)
                 logger.debug(
-                    "TG: downloading photo[%d] file_id=%s size=%s -> %s",
-                    i,
-                    photo.file_id[:20],
-                    photo.file_size,
-                    path,
+                    "TG: photo saved: %d bytes -> %s", len(data), path
                 )
-                try:
-                    buf = await self.bot.download(photo)
-                    data = buf.read()
-                    path.write_bytes(data)
-                    logger.debug(
-                        "TG: photo[%d] saved: %d bytes -> %s",
-                        i,
-                        len(data),
-                        path,
-                    )
-                except Exception:
-                    logger.error(
-                        "TG: FAILED to download photo[%d] file_id=%s\n%s",
-                        i,
-                        photo.file_id[:20],
-                        traceback.format_exc(),
-                    )
-                    raise
+            except Exception:
+                logger.error(
+                    "TG: FAILED to download photo file_id=%s\n%s",
+                    largest.file_id[:20],
+                    traceback.format_exc(),
+                )
+            else:
                 photos.append(
                     UnifiedPhoto(
-                        file_id=photo.file_id,
+                        file_id=largest.file_id,
                         path=path,
-                        width=photo.width,
-                        height=photo.height,
+                        width=largest.width,
+                        height=largest.height,
                     )
                 )
 
@@ -159,7 +158,7 @@ class TelegramClient(UnifiedClient):
                 msg.video.file_id[:20],
                 msg.video.duration,
             )
-            path = self.temp_dir / f"{msg.message_id}_video.mp4"
+            path = self.temp_dir / f"tg_{msg.message_id}_video.mp4"
             try:
                 buf = await self.bot.download(msg.video)
                 data = buf.read()
@@ -171,14 +170,14 @@ class TelegramClient(UnifiedClient):
                     msg.video.file_id[:20],
                     traceback.format_exc(),
                 )
-                raise
-            video = UnifiedVideo(
-                file_id=msg.video.file_id,
-                path=path,
-                duration=msg.video.duration,
-                width=msg.video.width,
-                height=msg.video.height,
-            )
+            else:
+                video = UnifiedVideo(
+                    file_id=msg.video.file_id,
+                    path=path,
+                    duration=msg.video.duration,
+                    width=msg.video.width,
+                    height=msg.video.height,
+                )
 
         elif msg.voice:
             logger.debug(
@@ -186,7 +185,7 @@ class TelegramClient(UnifiedClient):
                 msg.voice.file_id[:20],
                 msg.voice.duration,
             )
-            path = self.temp_dir / f"{msg.message_id}_voice.ogg"
+            path = self.temp_dir / f"tg_{msg.message_id}_voice.ogg"
             try:
                 buf = await self.bot.download(msg.voice)
                 data = buf.read()
@@ -198,12 +197,12 @@ class TelegramClient(UnifiedClient):
                     msg.voice.file_id[:20],
                     traceback.format_exc(),
                 )
-                raise
-            voice = UnifiedVoice(
-                file_id=msg.voice.file_id,
-                path=path,
-                duration=msg.voice.duration,
-            )
+            else:
+                voice = UnifiedVoice(
+                    file_id=msg.voice.file_id,
+                    path=path,
+                    duration=msg.voice.duration,
+                )
 
         elif msg.video_note:
             logger.debug(
@@ -211,7 +210,7 @@ class TelegramClient(UnifiedClient):
                 msg.video_note.file_id[:20],
                 msg.video_note.duration,
             )
-            path = self.temp_dir / f"{msg.message_id}_video_note.mp4"
+            path = self.temp_dir / f"tg_{msg.message_id}_video_note.mp4"
             try:
                 buf = await self.bot.download(msg.video_note)
                 data = buf.read()
@@ -225,13 +224,13 @@ class TelegramClient(UnifiedClient):
                     msg.video_note.file_id[:20],
                     traceback.format_exc(),
                 )
-                raise
-            video_note = UnifiedVideoNote(
-                file_id=msg.video_note.file_id,
-                path=path,
-                duration=msg.video_note.duration,
-                length=msg.video_note.length,
-            )
+            else:
+                video_note = UnifiedVideoNote(
+                    file_id=msg.video_note.file_id,
+                    path=path,
+                    duration=msg.video_note.duration,
+                    length=msg.video_note.length,
+                )
 
         elif msg.document:
             file_name = msg.document.file_name or "file"
@@ -242,7 +241,7 @@ class TelegramClient(UnifiedClient):
                 file_name,
                 msg.document.mime_type,
             )
-            path = self.temp_dir / f"{msg.message_id}_doc{ext}"
+            path = self.temp_dir / f"tg_{msg.message_id}_doc{ext}"
             try:
                 buf = await self.bot.download(msg.document)
                 data = buf.read()
@@ -256,13 +255,13 @@ class TelegramClient(UnifiedClient):
                     msg.document.file_id[:20],
                     traceback.format_exc(),
                 )
-                raise
-            document = UnifiedDocument(
-                file_id=msg.document.file_id,
-                path=path,
-                file_name=file_name,
-                mime_type=msg.document.mime_type,
-            )
+            else:
+                document = UnifiedDocument(
+                    file_id=msg.document.file_id,
+                    path=path,
+                    file_name=file_name,
+                    mime_type=msg.document.mime_type,
+                )
 
         elif msg.audio:
             logger.debug(
@@ -270,7 +269,7 @@ class TelegramClient(UnifiedClient):
                 msg.audio.file_id[:20],
                 msg.audio.duration,
             )
-            path = self.temp_dir / f"{msg.message_id}_audio.mp3"
+            path = self.temp_dir / f"tg_{msg.message_id}_audio.mp3"
             try:
                 buf = await self.bot.download(msg.audio)
                 data = buf.read()
@@ -282,12 +281,12 @@ class TelegramClient(UnifiedClient):
                     msg.audio.file_id[:20],
                     traceback.format_exc(),
                 )
-                raise
-            voice = UnifiedVoice(
-                file_id=msg.audio.file_id,
-                path=path,
-                duration=msg.audio.duration,
-            )
+            else:
+                voice = UnifiedVoice(
+                    file_id=msg.audio.file_id,
+                    path=path,
+                    duration=msg.audio.duration,
+                )
 
         else:
             logger.debug("TG: text-only message")

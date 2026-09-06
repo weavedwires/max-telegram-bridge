@@ -12,6 +12,7 @@ from pyromax.models import (
     VideoNoteAttachment,
     FileAttachment,
     Contact,
+    ErrorEvent,
 )
 
 from clients.base import UnifiedClient
@@ -80,7 +81,15 @@ class MaxClient(UnifiedClient):
                     message.message_id,
                     traceback.format_exc(),
                 )
-                raise
+                logger.warning(
+                    "MAX: dropping msg_id=%s (polling continues)", message.message_id
+                )
+
+        @self.dp.error()
+        async def on_max_error(event: ErrorEvent) -> None:
+            logger.error(
+                "MAX: update handler raised:\n%s", traceback.format_exc()
+            )
 
         logger.info("MAX client initialized")
 
@@ -149,7 +158,7 @@ class MaxClient(UnifiedClient):
                     )
                     data, headers = await max_api.download_file(attach)
                     if data:
-                        path = self.temp_dir / f"{msg.message_id}_photo_{i}.jpg"
+                        path = self.temp_dir / f"max_{msg.message_id}_photo_{i}.jpg"
                         path.write_bytes(data)
                         logger.debug(
                             "MAX: photo[%d] saved: %d bytes -> %s",
@@ -180,7 +189,7 @@ class MaxClient(UnifiedClient):
                     )
                     data, headers = await max_api.download_file(attach)
                     if data:
-                        path = self.temp_dir / f"{msg.message_id}_video.mp4"
+                        path = self.temp_dir / f"max_{msg.message_id}_video.mp4"
                         path.write_bytes(data)
                         logger.debug(
                             "MAX: video[%d] saved: %d bytes -> %s",
@@ -210,7 +219,7 @@ class MaxClient(UnifiedClient):
                     )
                     data, headers = await max_api.download_file(attach)
                     if data:
-                        path = self.temp_dir / f"{msg.message_id}_voice.ogg"
+                        path = self.temp_dir / f"max_{msg.message_id}_voice.ogg"
                         path.write_bytes(data)
                         logger.debug(
                             "MAX: voice[%d] saved: %d bytes -> %s",
@@ -233,7 +242,7 @@ class MaxClient(UnifiedClient):
                     logger.debug("MAX: downloading video_note[%d]", i)
                     data, headers = await max_api.download_file(attach)
                     if data:
-                        path = self.temp_dir / f"{msg.message_id}_video_note.mp4"
+                        path = self.temp_dir / f"max_{msg.message_id}_video_note.mp4"
                         path.write_bytes(data)
                         logger.debug(
                             "MAX: video_note[%d] saved: %d bytes -> %s",
@@ -263,7 +272,7 @@ class MaxClient(UnifiedClient):
                     data, headers = await max_api.download_file(attach)
                     if data:
                         ext = Path(file_name).suffix or ".bin"
-                        path = self.temp_dir / f"{msg.message_id}_doc{ext}"
+                        path = self.temp_dir / f"max_{msg.message_id}_doc{ext}"
                         path.write_bytes(data)
                         logger.debug(
                             "MAX: file[%d] saved: %d bytes -> %s",
@@ -290,12 +299,12 @@ class MaxClient(UnifiedClient):
 
             except Exception:
                 logger.error(
-                    "MAX: FAILED to download attach[%d] type=%s\n%s",
+                    "MAX: FAILED to download attach[%d] type=%s, skipping it\n%s",
                     i,
                     attach_type,
                     traceback.format_exc(),
                 )
-                raise
+                continue
 
         result = UnifiedMessage(
             text=text,
