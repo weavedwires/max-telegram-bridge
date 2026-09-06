@@ -10,6 +10,7 @@ PYTHONPATH=src .venv/bin/python -m src.main
 
 - `src/main.py:34` loads `config.json` relative to the current working directory; `init_max_account.py` writes into `config.json` too, so no manual sync needed.
 - Workspace uses uv / Python 3.14 (`.python-version`). No `[build-system]`; the authored run mode is `PYTHONPATH=src .venv/bin/python -m src.main` (repo root and `src/` must be on `sys.path`). It is also installable as a global tool: `uv tool install --force .` → `max-tg-bridge` (entry is `main:command`).
+- Setup is scripted: `./init.sh` refreshes the Max token then reinstalls the global tool (`uv tool install --force .`, `.` is required — a bare name resolves from PyPI).
 
 ## Import convention (gotcha)
 
@@ -17,7 +18,7 @@ All modules use top-level imports (`from models import UnifiedMessage`, `from cl
 
 ## MAX token setup
 
-- `python init_max_account.py` reads key `ENVELOPE_MAX_TOKEN_V11WebSocketTransportWEB` from `tokens.json` and writes it into `config.json` as `max_token`. It prompts for the userbot account password only when `tokens.json` is missing.
+- `uv run ./init_max_account.py` reads key `ENVELOPE_MAX_TOKEN_V11WebSocketTransportWEB` from `tokens.json` and writes it into `config.json` as `max_token`. It prompts for the userbot account password only when `tokens.json` is missing. The script carries PEP 723 inline metadata (pyromax dependency) — note `uv tool run` does NOT support running scripts (uv 0.11), use `uv run`.
 - `config.json.example` is currently invalid JSON (missing comma after the `max_token` line) — do not copy it verbatim.
 
 ## Secrets

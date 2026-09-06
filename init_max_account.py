@@ -1,20 +1,30 @@
 
+# /// script
+# requires-python = ">=3.13"
+# dependencies = ["pyromax>=0.8"]
+# ///
+
 import asyncio
 import json
 import os
 
-from pyromax import MaxApi, Dispatcher
+from pyromax import MaxApi
 
 async def main():
     api: MaxApi
     if not os.path.exists("tokens.json"):
-        password = input("If you have password on your max userbot account - input it now. Otherwise keep field empty and click enter: ")
+        password = input("Если на вашем аккаунте юзербота моста есть пароль - введите его, иначе просто нажмите энтер: ")
+        print("Сейчас зайдите с телефона на ваш МАКС аккаунт юзербота моста, и отсканируйте им QR код")
         api = await MaxApi(password=password)
     else:
         api = await MaxApi()
 
-    src = json.load(open("tokens.json"))
-    token = src["ENVELOPE_MAX_TOKEN_V11WebSocketTransportWEB"]
+    key = "ENVELOPE_MAX_TOKEN_V11WebSocketTransportWEB"
+    with open("tokens.json") as srcf:
+        src = json.load(srcf)
+    token = src.get(key)
+    if not token:
+        raise KeyError(f'"tokens.json" has no "{key}" key')
 
     dst: dict
     with open("config.json") as dstf:
