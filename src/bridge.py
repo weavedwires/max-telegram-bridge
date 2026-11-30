@@ -5,6 +5,7 @@ import traceback
 
 from clients.base import UnifiedClient
 from config import Config
+from health import HEALTH_MARKER
 from models import UnifiedMessage
 
 logger = logging.getLogger(__name__)
@@ -41,6 +42,10 @@ class Bridge:
         )
 
     async def _handle_tg_message(self, msg: UnifiedMessage) -> None:
+        if HEALTH_MARKER in msg.text:
+            logger.debug("BRIDGE: health probe from TG, not forwarded")
+            return
+
         dest = self._tg_to_max.get(msg.source_chat_id)
         if dest is None:
             logger.debug(
@@ -70,6 +75,10 @@ class Bridge:
             self._cleanup(msg)
 
     async def _handle_max_message(self, msg: UnifiedMessage) -> None:
+        if HEALTH_MARKER in msg.text:
+            logger.debug("BRIDGE: health probe from MAX, not forwarded")
+            return
+
         dest = self._max_to_tg.get(msg.source_chat_id)
         if dest is None:
             logger.debug(

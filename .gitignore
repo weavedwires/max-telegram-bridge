@@ -17,3 +17,5 @@ uv.lock
 tokens.json
 config.json
 docs
+# Health monitor state
+.health_state.json

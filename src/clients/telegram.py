@@ -409,3 +409,17 @@ class TelegramClient(UnifiedClient):
                 "TG SEND: FAILED to chat=%s\n%s", chat_id, traceback.format_exc()
             )
             raise
+
+    async def send_text(self, chat_id: int, text: str) -> None:
+        logger.debug("TG SEND TEXT: chat=%s text=%r", chat_id, text[:60])
+        try:
+            await self.bot.send_message(chat_id, text=text)
+        except Exception:
+            logger.error(
+                "TG SEND TEXT: FAILED to chat=%s\n%s", chat_id, traceback.format_exc()
+            )
+            raise
+
+    async def check_read(self, chat_id: int) -> None:
+        logger.debug("TG CHECK: chat=%s", chat_id)
+        await self.bot.get_chat(chat_id)

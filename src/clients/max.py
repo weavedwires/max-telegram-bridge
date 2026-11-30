@@ -484,3 +484,19 @@ class MaxClient(UnifiedClient):
                 "MAX SEND: FAILED to chat=%s\n%s", chat_id, traceback.format_exc()
             )
             raise
+
+    async def send_text(self, chat_id: int, text: str) -> None:
+        assert self.api is not None, "MaxClient.send_text() called before connect()"
+        logger.debug("MAX SEND TEXT: chat=%s text=%r", chat_id, text[:60])
+        try:
+            await self.api.send_message(chat_id=chat_id, text=text)
+        except Exception:
+            logger.error(
+                "MAX SEND TEXT: FAILED to chat=%s\n%s", chat_id, traceback.format_exc()
+            )
+            raise
+
+    async def check_read(self, chat_id: int) -> None:
+        assert self.api is not None, "MaxClient.check_read() called before connect()"
+        logger.debug("MAX CHECK: chat=%s", chat_id)
+        await self.api.get_chat(chat_id)

@@ -21,5 +21,13 @@ class UnifiedClient(ABC):
         ...
 
     @abstractmethod
+    async def send_text(self, chat_id: int, text: str) -> None:
+        ...
+
+    @abstractmethod
+    async def check_read(self, chat_id: int) -> None:
+        ...
+
+    @abstractmethod
     async def start_polling(self) -> None:
         ...

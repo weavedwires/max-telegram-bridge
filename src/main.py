@@ -11,6 +11,7 @@ from bridge import Bridge
 from clients.max import MaxClient
 from clients.telegram import TelegramClient
 from config import Config
+from health import HealthMonitor
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +52,7 @@ async def main() -> None:
         return
 
     bridge = Bridge(config, tg_client, max_client)
+    health = HealthMonitor(config, tg_client, max_client)
 
     try:
         await tg_client.connect()
@@ -71,10 +73,14 @@ async def main() -> None:
     logger.info("=" * 60)
 
     try:
-        await asyncio.gather(
+        health_task = health.task()
+        polling = [
             tg_client.start_polling(),
             max_client.start_polling(),
-        )
+        ]
+        if health_task is not None:
+            polling.append(health_task)
+        await asyncio.gather(*polling)
     except KeyboardInterrupt:
         logger.info("Interrupted by user")
     except Exception:
